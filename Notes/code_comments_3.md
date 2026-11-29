@@ -1,72 +1,66 @@
 # How Program.cs works
 
-This program is a number guessing game played in the terminal. The player guesses a whole number from 1 to 100. The secret number is always 42. The program gives feedback and keeps asking until the player guesses correctly.
+This program is a number guessing game played in the terminal. Each game chooses a random whole number from 1 to 100. The player has three valid guesses to find it, receives high-or-low feedback, and can play again afterward.
 
-The explanations below follow the code from top to bottom. Think of a variable as a labelled box that holds a value.
+The explanations follow the code from top to bottom. Think of a variable as a labelled box that holds a value.
 
-## Welcoming the player
+## Welcoming the player and starting a game
 
 ```csharp
 Console.WriteLine("Welcome to the number guessing game!");
 
-Console.WriteLine("Guess a number from 1 to 100. Type in your guess in the terminal.");
+string playAgain;
+
+do
+{
+    Console.WriteLine("Guess a number from 1 to 100. Type in your guess in the terminal.");
 ```
 
-`Console` lets the program communicate through the terminal. `WriteLine` displays the text between the quotation marks and moves the cursor to a new line. These instructions welcome the player and explain what to type.
+`Console` lets the program communicate through the terminal. `WriteLine` displays text and moves the cursor to a new line. Quotation marks surround text, and a semicolon marks the end of each instruction.
 
-Quotation marks surround text in the code. The semicolon marks the end of each instruction.
+`string` means text. The `playAgain` variable will hold the player's answer at the end of a game. It is declared outside the outer loop so the loop condition can check it.
+
+`do` starts a loop: a group of instructions that can repeat. Its body is between braces `{ }`, and its `while` condition appears near the end of the program. A `do` loop runs its body at least once. This outer loop runs one game each time through.
 
 ## Preparing the numbers
 
 ```csharp
-int secretNumber = 42;
+Random rng = new Random();
+int secretNumber = rng.Next(1, 101);
 
 int userInput;
+int guessCount = 0;
 ```
 
-`int` means a variable holds a whole number, such as 7, 42, or -3. A number with a decimal part, such as 2.5, cannot be stored in an `int`.
+`Random` provides random numbers. `new Random()` creates a random-number generator, stored in `rng`. `rng.Next(1, 101)` selects an integer from 1 up to, but not including, 101. The secret number can therefore be any number from 1 through 100, including both endpoints. A new number is chosen for each game.
 
-`secretNumber` is the variable holding the answer. The `=` assigns 42 to it. This program uses the same answer every time it runs.
+`int` means a variable holds a whole number, such as 7, 42, or -3. `secretNumber` holds the answer. `userInput` will hold a converted guess, and `guessCount` starts at 0 for each game. The `=` assigns a value to a variable.
 
-`userInput` will hold the player's guess after the program converts it into a whole number. This declaration gives the variable its name and type. It receives a value later through `TryParse`.
+`userInput` is declared before the guessing loop, so it can also be checked after the loop. `TryParse` assigns it before the program compares it.
 
-Both variables are declared before the loop, so the program can use them inside the loop and after it finishes. C# requires a local variable to receive a value before the program reads it. Here, `TryParse` assigns `userInput` before the later comparisons use it.
-
-## Starting a turn
+## Starting a guess
 
 ```csharp
 do
 {
+    if (guessCount == 2)
+    {
+        Console.WriteLine(
+            "You've guessed 2 times. You have one last guess before the game ends."
+        );
+    }
+
     Console.Write("Enter your guess number:");
 ```
 
-`do` starts a loop. A loop repeats a group of instructions. Each trip through this loop is another chance to guess.
+This inner `do` loop handles guesses within one game. When `guessCount == 2`, the player has used two valid guesses, so the program prints a warning before the next prompt. `==` compares two values for equality; a single `=` assigns a value. The warning can appear again if the player then enters invalid or out-of-range input, because those entries do not increase the count.
 
-The opening brace `{` begins the loop's body. Its matching closing brace appears before the `while` condition near the bottom of the file. Braces group instructions together.
+`Console.Write` displays the prompt without moving to a new line, so the player can type beside it.
 
-A `do` loop runs its body at least once. It checks whether to repeat at the end of each turn.
-
-`Console.Write` displays the prompt and leaves the cursor on the same line. The player can type their guess beside the prompt. `Console.WriteLine` moves the cursor to a new line after displaying its message.
-
-## Reading what the player types
+## Reading and converting input
 
 ```csharp
 string? input = Console.ReadLine();
-```
-
-`Console.ReadLine()` waits for the player to type something and press Enter. It then returns the text they typed. The parentheses `()` call the method, which performs that action.
-
-`string` means text. `input` is the variable that stores the text. The `=` assigns the result from the right-hand side to the variable on the left.
-
-If the player types `25`, `input` holds the text `"25"`. The next step tries to turn that text into a whole number the game can compare with 42.
-
-The `?` allows `input` to hold `null`, which means there is no text value. `ReadLine()` can return `null` when the input stream ends. Pressing Enter without typing anything produces an empty string, written as `""`.
-
-`input` is declared inside the loop's braces, so it is available within that loop body. Each turn reads a fresh answer.
-
-## Checking whether the answer is a whole number
-
-```csharp
 if (!int.TryParse(input, out userInput))
 {
     Console.WriteLine($"Your guess '{input}' is not a valid integer.");
@@ -74,55 +68,25 @@ if (!int.TryParse(input, out userInput))
 }
 ```
 
-This block handles answers the program cannot convert into an `int`. An integer is a whole number.
+`Console.ReadLine()` reads the text the player enters. `string?` allows `input` to hold `null`, meaning there is no text value. `ReadLine()` can return `null` when the input stream ends; pressing Enter without typing produces an empty string instead.
 
-### What TryParse does
+`int.TryParse(input, out userInput)` tries to convert the text to an `int`. If it succeeds, it stores the number in `userInput` and returns `true`. If it fails, it stores 0 and returns `false`. For example, `"25"` succeeds, while `"hello"`, `"2.5"`, an empty string, and numbers outside the `int` range fail.
 
-`int.TryParse(input, out userInput)` tries to turn the text in `input` into a whole number.
+`if` runs its block when its condition is true. `!` reverses the result, so the error block runs when conversion fails. The `$` enables string interpolation: `{input}` inserts the original text into the message.
 
-- `input` supplies the text to check.
-- `out userInput` tells the method where to put its numeric result. It uses the variable declared earlier.
-- If conversion succeeds, the method stores the number in `userInput` and returns `true`.
-- If conversion fails, the method stores 0 in `userInput` and returns `false`.
+`continue` skips the rest of the current loop body and goes to the `while` condition. After a failed conversion, `userInput` is 0, which cannot match the secret number. Since the count has not increased, the loop repeats. Invalid text does not use a guess.
 
-`true` and `false` are the two possible answers to a yes-or-no check. The method both assigns a numeric result through `out` and returns a success-or-failure answer for the condition.
-
-For example, `"25"` succeeds and stores 25. `"hello"`, `"2.5"`, and an empty string fail. A whole number outside the supported `int` range of -2,147,483,648 through 2,147,483,647 also fails. `TryParse` handles these conversion failures by returning `false`.
-
-### What if and ! do
-
-`if` runs the code inside its braces when its condition is `true`.
-
-The `!` means “the opposite.” It changes `true` to `false` and `false` to `true`. Here, it makes the error block run when conversion fails.
-
-| Player types | TryParse returns | After ! | Error block runs |
-| --- | --- | --- | --- |
-| `25` | `true` | `false` | No |
-| `hello` | `false` | `true` | Yes |
-
-### Showing the invalid answer
-
-The `$` before the message lets the program insert a variable's value using braces. This is called string interpolation.
-
-`{input}` is replaced by the original text the player entered. If the player types `hello`, the message becomes `Your guess 'hello' is not a valid integer.` The single quotation marks around the answer appear in the printed message.
-
-### Trying another turn with continue
-
-`continue;` skips the remaining instructions in the current loop turn. This prevents the failed conversion's value of 0 from reaching the range and high-or-low checks.
-
-In a `do` loop, `continue` goes to the `while` condition at the bottom. After a failed conversion, `userInput` is 0. Since 0 differs from the secret number 42, the loop repeats and asks for another guess.
-
-## Showing a valid whole number
+## Counting and checking guesses
 
 ```csharp
+if (userInput >= 1 && userInput <= 100)
+{
+    ++guessCount;
+}
 Console.WriteLine($"You typed: {userInput}");
 ```
 
-When conversion succeeds, the program reaches this line and displays the converted number. If the player types `25`, the message is `You typed: 25`.
-
-A successful conversion means the answer is a whole number that fits in an `int`. The next checks decide whether it is within the game's allowed range.
-
-## Checking the range and comparing the guess
+`>=` means “greater than or equal to,” `<=` means “less than or equal to,” and `&&` means both conditions must be true. Only a number from 1 through 100 increases the count. `++guessCount` adds one to it, including when the guess is correct. Every successfully parsed integer is displayed, even if it is outside the allowed range.
 
 ```csharp
 if (userInput < 1)
@@ -133,87 +97,72 @@ if (userInput < 1)
 }
 else if (userInput > 100)
 {
-    Console.WriteLine("Your guess number is over 100 and not within the 1 to 100 number range");
+    Console.WriteLine(
+        "Your guess number is over 100 and not within the 1 to 100 number range"
+    );
 }
 else if (userInput > secretNumber)
 {
-    Console.WriteLine("Your guess number is too high. Try again");
+    Console.WriteLine("Your guess number is too high.");
 }
 else if (userInput < secretNumber)
 {
-    Console.WriteLine("Your guess number is too low. Try again");
-}
-else
-{
-    break;
+    Console.WriteLine("Your guess number is too low.");
 }
 ```
 
-This is a chain of checks. The program checks them in order and runs the first matching block. Once one block runs, it skips the remaining branches in this chain.
+The program checks this chain in order and runs the first matching block. `else if` means “if the earlier checks did not match, try this check.” `<` means “less than” and `>` means “greater than.” Out-of-range integers receive a range message and do not use a guess. In-range incorrect guesses receive high-or-low feedback. A correct guess matches none of these branches; the loop condition handles it next.
 
-| Check | Meaning | Example guess | Result |
-| --- | --- | --- | --- |
-| `userInput < 1` | The guess is below 1 | 0 | Prints the below-range message |
-| `userInput > 100` | The guess is above 100 | 101 | Prints the above-range message |
-| `userInput > secretNumber` | The guess is higher than 42 | 60 | Prints “too high” |
-| `userInput < secretNumber` | The guess is lower than 42 | 20 | Prints “too low” |
-| `else` | All earlier checks were false | 42 | Leaves the loop |
-
-`<` means “less than,” and `>` means “greater than.” The allowed range includes both 1 and 100.
-
-`else if` means “if the earlier checks did not match, try this check.” `else` handles the remaining possibility. Here, a guess that passes every earlier check must equal 42.
-
-`break;` immediately exits the loop. The program then continues with the instructions after the loop.
-
-The first `Console.WriteLine` is spread across several lines to make the long message easier to read in the editor. It still prints one line of text.
-
-## Deciding whether to repeat
+## Deciding whether to keep guessing
 
 ```csharp
-} while (userInput != secretNumber);
+} while (userInput != secretNumber && guessCount < 3);
 ```
 
-The closing brace ends the loop body. `while` checks whether the loop should repeat.
+The closing brace ends the inner loop body. `!=` means “is different from.” The loop repeats only while the guess differs from the secret number **and** fewer than three valid guesses have been made. A correct guess or a third valid guess ends the guessing loop.
 
-`!=` means “is different from.” This condition says, “Keep playing while the guess is different from the secret number.”
-
-After an incorrect guess, the condition is `true`, so another turn begins. After an invalid text answer, `continue` also brings the program to this check.
-
-In the current code, a correct guess reaches `break` and exits immediately. The `while` condition is skipped on the winning turn. Both the condition and the `break` express that guessing 42 ends the loop.
-
-## Celebrating the correct guess
+## Reporting the result
 
 ```csharp
 if (userInput == secretNumber)
 {
-    Console.WriteLine($"Your guess number matches the secret number {secretNumber}!");
+    Console.WriteLine(
+        $"Your guess number matches the secret number {secretNumber}! You've made {guessCount} guesses"
+    );
+}
+else
+{
+    Console.WriteLine($"You ran out of guesses. The secret number is {secretNumber}.");
 }
 ```
 
-After the loop, `==` checks whether the two numbers are equal. A single `=` assigns a value, while `==` compares values.
+If the last guess matches the secret number, the program prints a winning message with the number and the count. Otherwise, the player has used all three valid guesses, and the program reveals the secret number. Braces within the interpolated strings insert the variables' values.
 
-When `userInput` equals 42, the program prints `Your guess number matches the secret number 42!` The `{secretNumber}` part inserts the answer into the message.
-
-With the current logic, the loop finishes when the player guesses correctly, so this message runs after the winning guess.
-
-## Ending the game
+## Playing again and ending
 
 ```csharp
+Console.WriteLine("Type 'y' to play again or type 'n' to quit the game");
+
+playAgain = Console.ReadLine() ?? "Unknown input. Please type in either 'y' or 'n'";
+} while (playAgain == "y");
+
 Console.WriteLine("Thanks for playing. Goodbye!");
 ```
 
-The program prints its goodbye message. There are no more instructions, so the program ends.
+The program reads the replay answer into `playAgain`. `??` uses the text on its right only if `ReadLine()` returns `null`; that fallback is stored, not printed. The outer loop repeats only if the answer is exactly lowercase `y`. Any other answer, including `n`, uppercase `Y`, an empty answer, or `null`, ends the game without another prompt. On replay, the program chooses a new secret number and resets the guess count. After the outer loop ends, it prints the goodbye message.
 
 ## Walking through one game
 
-1. The program welcomes the player and sets the secret number to 42.
-2. The player types `hello`. Conversion fails, the program shows the invalid-integer message, and `continue` leads to another turn.
-3. The player types `101`. Conversion succeeds, but the range check reports that the number is above 100.
-4. The player types `20`. The number is in range and below 42, so the program says the guess is too low.
-5. The player types `60`. The number is in range and above 42, so the program says the guess is too high.
-6. The player types `42`. The final `else` runs, and `break` exits the loop.
-7. The program prints the winning message and goodbye message, then ends.
+Suppose the random secret number is 42:
+
+1. The player types `hello`. Conversion fails; it does not count as a guess.
+2. The player types `101`. It is an integer but outside the range, so it does not count either.
+3. The player types `20`, then `60`. Both count; the program says the first is too low and the second is too high.
+4. The program warns that one guess remains. The player types `42`, which counts as the third guess and ends the loop with a win.
+5. The program reports the answer and three guesses, then asks whether to play again. Entering `y` starts another game; entering `n` ends the program.
+
+If the third valid guess had been wrong, the program would instead report that the player ran out of guesses and reveal 42.
 
 ## Current behavior when input ends
 
-If the input stream ends, `ReadLine()` returns `null`. `TryParse` treats that as a failed conversion, and the loop asks again. The current code has no exit condition for the end of input, so it can repeatedly print prompts and error messages in that situation.
+If the input stream ends during guessing, `ReadLine()` returns `null`. `TryParse` fails, and the loop asks again without increasing the count. The current code has no exit condition for this situation, so it can repeatedly print prompts and errors. If input ends at the replay prompt instead, the fallback value is stored and the program exits.
